@@ -10,6 +10,7 @@ const MARK = 1;
 const UNDER = 2;
 const ITALIC = 4;
 const BOLD = 8;
+const TALK = 16; // 대사. 기호로 쓰지 않고, 그리기 직전에 따옴표를 찾아서 표시해요
 const ALL_MARKS = [MARK, UNDER, ITALIC, BOLD];
 
 // 기호와 뜻. *는 개수에 따라 달라요: *기울임* **굵게** ***둘 다***
@@ -108,6 +109,17 @@ function writeMarks(plain, dirtyFlags) {
     raw += plain[i] || '';
   }
   return { raw, toRaw };
+}
+
+/** 따옴표 안의 글자에 TALK 표시를 더한 새 flags를 돌려줘요. 따옴표도 같이 칠해요. */
+function markTalk(plain, flags) {
+  const result = [...flags];
+  // 여는 따옴표부터 닫는 따옴표까지. [^”\n]은 '닫는 따옴표와 줄바꿈만 아니면'이라는 뜻이라,
+  // 닫는 걸 깜빡한 대사가 다음 문단까지 번지지 않아요
+  for (const match of plain.matchAll(/“[^”\n]*”|"[^"\n]*"|「[^」\n]*」|『[^』\n]*』/g)) {
+    for (let i = match.index; i < match.index + match[0].length; i += 1) result[i] |= TALK;
+  }
+  return result;
 }
 
 /** 선택한 부분에 표시를 넣거나 빼요. 선택한 곳이 이미 전부 표시돼 있으면 빼요. */

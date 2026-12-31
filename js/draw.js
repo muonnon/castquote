@@ -47,11 +47,32 @@ function runFont(data, flag) {
   return `${flag & ITALIC ? 'italic ' : ''}${flag & BOLD ? '700 ' : ''}${fontOf(data, data.size)}`;
 }
 
+/* ---------- 자간 ----------
+   글자를 하나씩 재고 그려야 자간을 넣을 수 있어요. 자간이 0이면 한 번에 그려요. */
+const spacingOf = (data) => data.size * data.spacing / 100;
+
+// 눈에 보이는 글자 단위로 나눠요. 이모지처럼 여러 코드가 합쳐진 글자도 안 쪼개져요
+const segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter('ko', { granularity: 'grapheme' }) : null;
+const lettersOf = (text) => (segmenter ? [...segmenter.segment(text)].map((item) => item.segment) : [...text]);
+
+function pieceWidth(ctx, text, spacing) {
+  if (!spacing) return ctx.measureText(text).width;
+  return lettersOf(text).reduce((sum, letter) => sum + ctx.measureText(letter).width + spacing, 0);
+}
+
+function drawPiece(ctx, text, x, y, spacing) {
+  if (!spacing) { ctx.fillText(text, x, y); return; }
+  for (const letter of lettersOf(text)) {
+    ctx.fillText(letter, x, y);
+    x += ctx.measureText(letter).width + spacing;
+  }
+}
+
 // from부터 to까지의 너비. 굵은 글자는 더 넓어서 구간마다 글꼴을 바꿔가며 재요
 function textWidth(ctx, { data, plain, flags }, from, to) {
   return splitRuns(flags, from, to).reduce((sum, run) => {
     ctx.font = runFont(data, run.flag);
-    return sum + ctx.measureText(plain.slice(run.from, run.to)).width;
+    return sum + pieceWidth(ctx, plain.slice(run.from, run.to), spacingOf(data));
   }, 0);
 }
 
@@ -77,7 +98,9 @@ function lookOf(data) {
 // 글꼴을 받고, 글을 장으로 나눠요
 async function prepareText(data) {
   const kind = htmlKind(data.text);
-  const { plain, flags } = parseMarks(kind === 'simple' ? htmlToMarks(data.text) : data.text);
+  const parsed = parseMarks(kind === 'simple' ? htmlToMarks(data.text) : data.text);
+  const { plain } = parsed;
+  const flags = data.talk ? markTalk(plain, parsed.flags) : parsed.flags;
   // 구글 글꼴은 쓰인 글자가 든 조각만 받아와요. 그래서 실제 글을 같이 넘겨요.
   const letters = plain + data.title + data.author + '0123456789 /';
   const load = (weight) => document.fonts.load(`${weight} ${fontOf(data, 40)}`, letters);
@@ -99,7 +122,7 @@ async function prepareText(data) {
   if (kind === 'styled') {
     const page = RATIOS.auto[0];
     const zoom = data.size / 16; // HTML의 기본 글자는 16px. '크기' 슬라이더만큼 전체를 키워요
-    const view = await htmlToImage(data.text, lookOf(data), Math.round((page - inset * 2) / zoom));
+    const view = await htmlToImage(data.text, { ...lookOf(data), spacing: data.spacing }, Math.round((page - inset * 2) / zoom));
     const drawn = (page - inset * 2) / view.width;
     const htmlHeight = view.height * drawn;
     return { ...base, width: page, html: view.image, htmlHeight, room: htmlHeight, pages: [[]],
@@ -205,17 +228,36 @@ function drawLine(ctx, ready, line, top) {
   const end = line.start + plain.slice(line.start, line.end).trimEnd().length;
   const middle = top + lineHeight / 2;
   const base = middle + data.size * 0.36; // 글자가 줄 가운데에 오게 하는 높이
-  // 줄이 시작하는 자리. 남는 공간을 왼쪽 정렬은 0, 가운데는 절반, 오른쪽은 전부 앞에 둬요
-  const spare = width - inset * 2 - textWidth(ctx, ready, line.start, end);
-  let x = inset + spare * { left: 0, center: 0.5, right: 1 }[data.align];
+  const spacing = spacingOf(data);
+  // 남는 공간. 줄의 맨 끝 글자 뒤에 붙은 자간은 안 보이니까 빼고 계산해요
+  const spare = width - inset * 2 - (textWidth(ctx, ready, line.start, end) - spacing);
+  // 줄이 시작하는 자리. 왼쪽 정렬은 0, 가운데는 남는 공간의 절반, 오른쪽은 전부를 앞에 둬요
+  let x = inset + spare * { left: 0, justify: 0, center: 0.5, right: 1 }[data.align];
 
-  // 각 구간이 어디부터 얼마나 넓은지 먼저 계산해요
+  /* 양쪽 맞춤: 남는 공간을 띄어쓰기마다 똑같이 나눠줘요 (gap).
+     문단의 마지막 줄은 그대로 두고, 빈칸이 너무 벌어질 것 같은 줄도 그대로 둬요 */
+  const first = line.start + plain.slice(line.start, end).search(/\S/); // 들여쓰기는 늘리지 않아요
+  let gap = 0;
+  if (data.align === 'justify' && !line.last) {
+    const spaces = (plain.slice(first, end).match(/ /g) || []).length;
+    if (spaces && spare / spaces < data.size * 1.5) gap = spare / spaces;
+  }
+
+  // 각 구간을 조각으로 나누고 어디에 놓을지 계산해요. gap이 있으면 띄어쓰기에서도 나눠요
   const runs = splitRuns(flags, line.start, end).map((run) => {
-    const w = textWidth(ctx, ready, run.from, run.to);
-    x += w;
-    return { ...run, x: x - w, w };
+    const runX = x;
+    let at = run.from;
+    ctx.font = runFont(data, run.flag);
+    const text = plain.slice(run.from, run.to);
+    const pieces = (gap ? text.split(/( )/) : [text]).filter(Boolean).map((piece) => {
+      const placed = { text: piece, x };
+      x += pieceWidth(ctx, piece, spacing) + (piece === ' ' && at >= first ? gap : 0);
+      at += piece.length;
+      return placed;
+    });
+    return { ...run, x: runX, w: x - runX - spacing, pieces };
   });
-  // 형광펜과 밑줄을 먼저 다 그리고, 글자를 그 위에 올려요
+  // 형광펜을 먼저 다 그리고, 밑줄과 글자를 그 위에 올려요
   for (const run of runs) {
     if (run.flag & MARK) {
       ctx.fillStyle = data.mark;
@@ -228,7 +270,7 @@ function drawLine(ctx, ready, line, top) {
       ctx.fillRect(run.x, base + data.size * 0.17, run.w, Math.max(2, data.size * 0.06));
     }
     ctx.font = runFont(data, run.flag);
-    ctx.fillStyle = data.ink;
-    ctx.fillText(plain.slice(run.from, run.to), run.x, base);
+    ctx.fillStyle = run.flag & TALK ? data.talkColor : data.ink;
+    run.pieces.forEach((piece) => drawPiece(ctx, piece.text, piece.x, base, spacing));
   }
 }

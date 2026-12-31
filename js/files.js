@@ -58,6 +58,24 @@ async function saveOne(index) {
   await download(await pageFile(ready, Math.min(index, ready.pages.length - 1)));
 }
 
+// 이미지를 클립보드에 복사해요. 카톡이나 트위터에 바로 붙여넣을 수 있어요
+function canCopyImage() {
+  return Boolean(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+}
+
+async function copyOne(index) {
+  // 만들어진 다음이 아니라 "만드는 중"인 약속(Promise)을 바로 넘겨요.
+  // 버튼을 누른 직후에 불러야만 복사를 허락하는 브라우저가 있어서예요.
+  const making = prepare({ ...state }).then((ready) => pageFile(ready, Math.min(index, ready.pages.length - 1)));
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': making })]);
+  } catch (error) {
+    await making; // 이미지를 만들다 실패한 거라면 그 이유를 보여줘요
+    throw new Error('이 브라우저에서는 복사할 수 없어요. 이미지로 저장해 주세요.');
+  }
+  toast('이미지를 복사했어요. 원하는 곳에 붙여넣으세요.');
+}
+
 async function saveAll() {
   const ready = await prepare({ ...state }); // { ...state }: 저장하는 동안 글을 고쳐도 안 섞이게 복사
   for (let i = 0; i < ready.pages.length; i += 1) {

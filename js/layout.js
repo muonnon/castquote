@@ -42,7 +42,7 @@ function wrapParagraph(measure, plain, start, end, width, keepWords) {
       cursor = next;
     }
   }
-  lines.push({ start: from, end });
+  lines.push({ start: from, end, last: true }); // last: 문단의 마지막 줄 (양쪽 맞춤을 하지 않아요)
   return lines;
 }
 

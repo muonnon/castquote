@@ -20,14 +20,14 @@ const FONTS = [
 const AUTO_MAX = 4000; // auto일 때 한 장의 최대 세로 길이. 넘으면 다음 장으로 나눠요
 const RATIOS = { auto: [1200, AUTO_MAX], '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920], '16:9': [1600, 900] };
 
-// 색 조합. 버튼 하나로 네 가지 색이 같이 바뀌어요
+// 색 조합. 버튼 하나로 다섯 가지 색이 같이 바뀌어요
 const THEMES = [
-  { name: '흰 종이', bg: '#ffffff', ink: '#26292d', mark: '#ffeb94', under: '#a63232' },
-  { name: '회색 종이', bg: '#e3e5e7', ink: '#26292d', mark: '#f5efa8', under: '#a63232' },
-  { name: '물색', bg: '#d0dde7', ink: '#1f2f3d', mark: '#ffffff', under: '#3a6a92' },
-  { name: '먹색', bg: '#26292d', ink: '#f1f2f3', mark: '#7a3030', under: '#e58f8f' },
-  { name: '붉은색', bg: '#752525', ink: '#fbeeee', mark: '#3f1212', under: '#f0c08c' },
-  { name: '녹색', bg: '#2f4a3e', ink: '#eef4ee', mark: '#16291f', under: '#c5dd94' },
+  { name: '흰 종이', bg: '#ffffff', ink: '#26292d', mark: '#ffeb94', under: '#a63232', talkColor: '#2f5f8f' },
+  { name: '회색 종이', bg: '#e3e5e7', ink: '#26292d', mark: '#f5efa8', under: '#a63232', talkColor: '#2f5f8f' },
+  { name: '물색', bg: '#d0dde7', ink: '#1f2f3d', mark: '#ffffff', under: '#3a6a92', talkColor: '#8a3b2f' },
+  { name: '먹색', bg: '#26292d', ink: '#f1f2f3', mark: '#7a3030', under: '#e58f8f', talkColor: '#f0c987' },
+  { name: '붉은색', bg: '#752525', ink: '#fbeeee', mark: '#3f1212', under: '#f0c08c', talkColor: '#ffd9a0' },
+  { name: '녹색', bg: '#2f4a3e', ink: '#eef4ee', mark: '#16291f', under: '#c5dd94', talkColor: '#ecd98c' },
 ];
 
 /** 저장된 값을 검사해서 state 모양으로 만들어요. 빈 값을 넣으면 전부 기본값이 돼요. */
@@ -40,7 +40,10 @@ function cleanState(raw) {
     font: cleanChoice(data.font, FONTS.map((font) => font[0]), FONTS[0][0]),
     size: cleanNumber(data.size, 28, 80, 36),        // 글자 크기 (이미지에서의 px)
     line: cleanNumber(data.line, 1.3, 2.5, 1.6),     // 글자 크기의 몇 배만큼 줄을 띄울지
-    align: cleanChoice(data.align, ['left', 'center', 'right'], 'left'),
+    align: cleanChoice(data.align, ['left', 'justify', 'center', 'right'], 'left'),
+    spacing: cleanNumber(data.spacing, -10, 30, 0),  // 자간. 글자 크기의 몇 %만큼 벌릴지 (빼기면 좁게)
+    talk: data.talk === true,                        // 대사 색 바꾸기
+    talkColor: cleanColor(data.talkColor, THEMES[0].talkColor),
     keep: data.keep === true,                        // 단어 단위로 줄바꿈
     ratio: cleanChoice(data.ratio, Object.keys(RATIOS), 'auto'),
     margin: cleanNumber(data.margin, 0, 200, 84),

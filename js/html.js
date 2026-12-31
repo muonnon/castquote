@@ -208,7 +208,7 @@ async function bodyToImage(body, width, height) {
 async function htmlToImage(source, look, width) {
   const body = cleanHtml(source);
   addCss(body, await fontCss(source, body, look.family) + baseCss(look)
-    + `body{display:flow-root${BLOCK_SIGN.test(source) ? '' : ';white-space:pre-line'}}`);
+    + `body{letter-spacing:${(look.spacing || 0) / 100}em;display:flow-root${BLOCK_SIGN.test(source) ? '' : ';white-space:pre-line'}}`);
 
   // [보안] sandbox: iframe 안에서 스크립트가 절대 실행되지 않아요
   const frame = el('iframe', { sandbox: 'allow-same-origin', class: 'measure', 'aria-hidden': 'true', tabindex: '-1' });

@@ -67,13 +67,17 @@ async function renderPages() {
     page.querySelector('span').textContent = `${i + 1} / ${count}`;
     page.querySelector('figcaption').hidden = count === 1;
   });
+  $('#copy').hidden = count > 1 || !canCopyImage();
   $('#save-all').textContent = count > 1 ? `이미지 ${count}장 저장` : '이미지로 저장';
 }
 
 function newPage(index) {
   const button = el('button', { class: 'btn-link', type: 'button' }, '이 장만 저장');
   onWork(button, () => saveOne(index));
-  return el('figure', { class: 'page' }, el('canvas', { role: 'img' }), el('figcaption', {}, el('span'), button));
+  const copy = el('button', { class: 'btn-link', type: 'button' }, '복사');
+  onWork(copy, () => copyOne(index));
+  copy.hidden = !canCopyImage();
+  return el('figure', { class: 'page' }, el('canvas', { role: 'img' }), el('figcaption', {}, el('span'), copy, button));
 }
 
 /* ---------- 입력칸 ---------- */
@@ -84,6 +88,7 @@ const inputs = [...document.querySelectorAll('[data-key]')];
 const RANGE_TEXT = {
   film: (value) => value + '%', veil: (value) => value + '%', shift: (value) => value + '%',
   size: (value) => value + 'px', line: (value) => value.toFixed(1) + '배', margin: (value) => value + 'px',
+  spacing: (value) => (value > 0 ? '+' : '') + value + '%',
   boxAlpha: (value) => value + '%', boxRound: (value) => value + 'px', boxPad: (value) => value + 'px',
 };
 
@@ -105,7 +110,7 @@ function renderForm() {
   $('#break-box').hidden = Boolean(kind);
   $('#ratio-box').hidden = kind === 'styled'; // 모양 그대로 한 장으로 만들어서 비율이 없어요
   $('#html-note').textContent = kind === 'styled'
-    ? '모양 그대로 한 장으로 만들어요. 인터넷 주소로 연결된 그림은 나오지 않아요. 형광펜이나 장 나누기를 쓰려면 글자만 뽑으세요.'
+    ? '모양 그대로 한 장으로 만들어요. 인터넷 주소로 연결된 그림은 나오지 않아요. 형광펜, 정렬, 대사 색, 장 나누기를 쓰려면 글자만 뽑으세요.'
     : '태그를 읽어서 글로 보여주고 있어요. 형광펜이나 밑줄을 넣으려면 글자만 뽑으세요.';
 
   // 색 조합 버튼과 강조 버튼의 색
@@ -120,6 +125,7 @@ function renderForm() {
 
   const hasPhoto = Boolean(state.photo);
   $(`[name="back"][value="${state.back}"]`).checked = true;
+  $('#talk-options').hidden = !state.talk;
   $('#box-options').hidden = !state.box;
   $('#back-photo').hidden = state.back !== 'photo';
   $('#back-html').hidden = state.back !== 'html';
@@ -149,6 +155,9 @@ function renderContrast() {
     if (contrast(state.ink, state.boxColor) < 3) message = '상자색과 글자색이 비슷해서 글이 잘 안 보일 수 있어요.';
   } else if (state.back === 'color' && contrast(state.ink, state.bg) < 3) message = '배경색과 글자색이 비슷해서 글이 잘 안 보일 수 있어요.';
   if (!message && usesMark && contrast(state.ink, state.mark) < 3) message = '형광펜색과 글자색이 비슷해서 강조한 글이 잘 안 보일 수 있어요.';
+  // 대사 색은 뒤에 깔린 색(상자나 배경)과 비교해요
+  const behind = state.box && state.boxAlpha >= 50 ? state.boxColor : state.back === 'color' ? state.bg : '';
+  if (!message && state.talk && behind && contrast(state.talkColor, behind) < 3) message = '대사 색이 뒤에 깔린 색과 비슷해서 잘 안 보일 수 있어요.';
   $('#contrast').textContent = message;
   $('#contrast').hidden = !message;
 }
@@ -171,6 +180,13 @@ function boxColorFor({ back, bg, ink }) {
   return brightness(bg) > 0.9 ? '#e9ebed' : '#ffffff';
 }
 
+// 지금 배경과 글자색에 맞는 대사 색. 색 조합을 쓰고 있으면 그 조합의 색으로
+function talkColorFor({ bg, ink }) {
+  const theme = THEMES.find((one) => one.bg === bg && one.ink === ink);
+  if (theme) return theme.talkColor;
+  return brightness(ink) < 0.4 ? '#2f5f8f' : '#f0c987';
+}
+
 function setup() {
   setupStyles();
   $('[data-key="font"]').append(...FONTS.map(([value, name]) => el('option', { value }, name)));
@@ -182,6 +198,7 @@ function setup() {
       if (input.type === 'range') value = Number(input.value); // 슬라이더 값은 글자로 와서 숫자로 바꿔요
       const values = { [input.dataset.key]: value };
       if (input.id === 'box' && value) values.boxColor = boxColorFor(state); // 상자를 켤 때 어울리는 색으로 시작
+      if (input.id === 'talk' && value) values.talkColor = talkColorFor(state);
       change(values);
     });
   }
@@ -286,6 +303,7 @@ function setup() {
     return action();
   };
   onWork($('#save-all'), async () => needText(saveAll)());
+  onWork($('#copy'), async () => needText(() => copyOne(0))());
   onWork($('#share'), async () => needText(shareAll)());
   $('#share').hidden = !canShareFiles();
 }
