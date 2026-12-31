@@ -1,0 +1,201 @@
+/* ==========================================================
+   사이트 화면(메뉴, 입력칸, 버튼)의 디자인
+   ※ 완성되는 이미지의 디자인은 js/draw.js에 있어요.
+   ========================================================== */
+
+/* 색을 변수로 모아뒀어요. 여기만 바꾸면 전체 색이 바뀌어요. */
+:root {
+  --ink: #26292d;      /* 글자, 진한 버튼 */
+  --muted: #5b6167;    /* 설명 글자 */
+  --bg: #e3e5e7;       /* 바탕 */
+  --panel: #f6f7f7;    /* 왼쪽, 오른쪽 패널 */
+  --line: #d5d8db;     /* 연한 선 */
+  --border: #8b9096;   /* 입력칸 테두리 */
+  --red: #a63232;      /* 포인트 색 */
+}
+
+* { box-sizing: border-box; }
+/* hidden 속성이 붙으면 display 설정이 뭐든 무조건 숨겨요 */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 "IBM Plex Sans KR", sans-serif;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+small { font-size: 13px; color: var(--muted); font-weight: 400; }
+h1 { margin: 0; font-size: 24px; }
+h2 { margin: 0; font-size: 18px; }
+hr { width: 100%; margin: 0; border: 0; border-top: 1px solid #c3c7cb; }
+
+/* 키보드(Tab)로 이동할 때 지금 위치를 보여주는 테두리 */
+:focus-visible, .file-btn:focus-within, .drop:focus-within { outline: 3px solid #4a7fb5; outline-offset: 2px; }
+
+/* ---------- 맨 위 메뉴 ---------- */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px;
+  min-height: 60px; padding: 8px 28px;
+  background: var(--ink); color: #fff;
+}
+.logo { font-size: 18px; }
+.save-status { margin-left: auto; font-size: 13px; color: var(--line); }
+
+/* ---------- 작성 화면: 왼쪽 글, 가운데 미리보기, 오른쪽 저장과 꾸미기 ---------- */
+.view { flex: 1; }
+.editor { display: grid; grid-template-columns: 330px minmax(0, 1fr) 310px; }
+.panel { padding: 28px; background: var(--panel); display: flex; flex-direction: column; }
+.form { gap: 18px; }
+.save { gap: 12px; }
+.preview { padding: 44px 28px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-name { font-weight: 500; }
+
+input[type="text"], input[type="search"], input[type="time"], textarea, select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 6px; background: #fff;
+}
+textarea { padding: 10px 12px; resize: vertical; }
+
+/* ---------- 버튼 ---------- */
+.btn {
+  min-height: 46px; padding: 8px 14px; border: 1.5px solid var(--ink); border-radius: 6px;
+  background: #fff; font-weight: 700; text-align: center; text-decoration: none; color: var(--ink);
+  display: flex; align-items: center; justify-content: center;
+}
+.btn:hover { background: #eceeef; }
+.btn.dark { background: var(--ink); color: #fff; }
+.btn.dark:hover { background: #42474d; }
+.btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.primary:hover { background: #8a2727; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.btn-dashed { min-height: 44px; border: 1.5px dashed #6b7177; border-radius: 6px; background: transparent; font-weight: 500; }
+.btn-link {
+  min-height: 44px; border: 0; background: transparent; text-decoration: underline;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-plain { min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; display: flex; align-items: center; }
+.btn-plain:hover { background: #eceeef; }
+
+/* 파일 선택: 투명한 입력칸을 버튼 전체에 덮어요 */
+.file-btn, .drop { position: relative; cursor: pointer; }
+.file-btn input, .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.drop {
+  min-height: 84px; padding: 12px; border: 1.5px dashed #6b7177; border-radius: 6px; background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+
+/* ---------- 묻는 창, 알림 ---------- */
+dialog { width: min(360px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 10px; color: var(--ink); }
+dialog::backdrop { background: rgb(38 41 45 / 55%); }
+dialog p { margin: 0 0 16px; white-space: pre-line; overflow-wrap: anywhere; }
+.ask-buttons { display: flex; gap: 8px; margin-top: 16px; }
+.ask-buttons .btn { flex: 1; }
+.toast {
+  position: fixed; inset: auto auto 28px 50%; transform: translateX(-50%); margin: 0; border: 0;
+  width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px;
+  border-radius: 6px; background: var(--ink); color: #fff; box-shadow: 0 4px 16px rgb(0 0 0 / 25%); z-index: 10;
+}
+
+/* ---------- castquote에만 있는 부분 ---------- */
+.two { display: flex; gap: 8px; }
+.two > * { flex: 1; min-width: 0; }
+.save { gap: 18px; }
+.save-box { display: flex; flex-direction: column; gap: 12px; }
+.style-box { display: flex; flex-direction: column; gap: 18px; }
+
+/* 단색 | 사진 | HTML 고르기. 진짜 라디오 버튼은 투명하게 덮어둬서 키보드로도 고를 수 있어요 */
+.plain-set { min-width: 0; margin: 0; padding: 0; border: 0; }
+.plain-set legend { margin-bottom: 10px; padding: 0; font-size: 18px; font-weight: 700; }
+.segments { display: flex; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; background: #fff; }
+.segments label { position: relative; flex: 1; cursor: pointer; }
+.segments label + label { border-left: 1.5px solid var(--ink); }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segments span { display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 500; }
+.segments input:checked + span { background: var(--ink); color: #fff; font-weight: 700; }
+.segments:focus-within:has(:focus-visible) { outline: 3px solid #4a7fb5; outline-offset: 2px; }
+
+.tabs { display: none; } /* 휴대폰에서만 보여요 */
+#text { min-height: 260px; line-height: 1.7; }
+.count { text-align: right; }
+.warn { color: var(--red); }
+.notice { padding: 14px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+/* HTML의 높이를 재는 안 보이는 창 (js/html.js) */
+.measure { position: fixed; top: 0; left: -9999px; height: 10px; border: 0; visibility: hidden; }
+
+/* 형광펜, 밑줄 버튼. --mark와 --under 색은 js/app.js가 넣어줘요 */
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tools .btn { min-height: 44px; padding: 4px 8px; font-weight: 500; }
+.tool-mark { padding: 1px 5px; background: var(--mark); color: var(--on-mark); }
+.tool-under { border-bottom: 3px solid var(--under); }
+
+/* 내 스타일 목록 */
+.style-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.style-list:empty { display: none; }
+.style-list li { display: flex; gap: 8px; }
+.style-list .btn-link { flex: none; padding: 0 6px; }
+.style-apply { flex: 1; min-width: 0; min-height: 48px; padding: 5px 12px 5px 5px; border: 1px solid var(--border); border-radius: 6px; background: #fff; display: flex; align-items: center; gap: 10px; text-align: left; }
+.style-apply:hover { background: #eceeef; }
+.style-sample { flex: none; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.style-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.style-new { display: flex; gap: 8px; }
+.style-new input { flex: 1; }
+.style-new .btn { flex: none; padding: 8px 10px; }
+
+/* 색 조합 버튼: 배경색 위에 글자색으로 '가'를 써서 보여줘요 */
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.swatch { min-width: 0; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 6px; font-weight: 700; }
+.swatch[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; }
+
+.colors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+input[type="color"] { width: 100%; min-height: 44px; padding: 4px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; }
+
+/* 슬라이더: 이름은 왼쪽, 지금 값은 오른쪽 */
+.range-name { display: flex; justify-content: space-between; font-weight: 500; }
+.range-name output { font-weight: 400; color: var(--muted); }
+input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+
+/* 미리보기: 장마다 그림 하나 */
+.pages { display: flex; flex-direction: column; align-items: center; gap: 32px; }
+.page { width: 100%; max-width: 460px; margin: 0; }
+.page canvas { display: block; width: 100%; height: auto; box-shadow: 0 2px 10px rgb(38 41 45 / 18%); }
+.page figcaption { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+
+/* 글을 쓰거나 꾸미는 동안 미리보기가 화면에 계속 붙어 있게 해요 */
+@media (min-width: 721px) {
+  .preview { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; }
+}
+
+/* ---------- 화면이 좁아지면 세로로 쌓아요 ---------- */
+@media (max-width: 1080px) {
+  .editor { grid-template-columns: 310px minmax(0, 1fr); }
+  .save { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .top { padding: 8px 16px; }
+  .editor { grid-template-columns: minmax(0, 1fr); align-content: start; background: var(--panel); }
+  .panel { padding: 24px 16px; }
+  /* 미리보기를 위에 붙여두고, 아래에서 탭으로 글/꾸미기/저장을 오가요 */
+  .preview { order: -1; position: sticky; top: 50px; z-index: 2; max-height: 38vh; padding: 16px 0 0; overflow-y: auto; background: var(--bg); border-bottom: 1px solid #c3c7cb; }
+  .tabs { display: flex; position: sticky; top: 0; z-index: 3; background: #fff; border-bottom: 1px solid #c3c7cb; }
+  .tabs button { flex: 1; min-height: 50px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: transparent; }
+  .tabs button[aria-current="true"] { border-color: var(--red); font-weight: 700; }
+  .editor:not([data-tab="write"]) .form, .editor[data-tab="write"] .save { display: none; }
+  .editor[data-tab="style"] :is(.save > .save-box, .save-line) { display: none; }
+  .editor[data-tab="save"] :is(.style-box, .save-line) { display: none; }
+  #text { min-height: 200px; }
+  /* 휴대폰에서는 여러 장을 옆으로 넘겨서 봐요 */
+  .pages { flex-direction: row; align-items: flex-start; gap: 16px; padding: 0 16px 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 16px; }
+  .page { flex: 0 0 82%; scroll-snap-align: start; }
+  .page:only-child { flex-basis: 100%; }
+  /* 아이폰은 입력칸 글자가 16px보다 작으면 화면을 확대해버려요 */
+  input, textarea, select { font-size: 16px !important; }
+}

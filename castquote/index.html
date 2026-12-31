@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>castquote</title>
+  <meta name="description" content="castquote - 발췌기">
+
+  <!--
+    [보안] CSP: 이 페이지가 불러와도 되는 것들의 목록이에요.
+    script-src 'self': 우리 js 파일만 실행돼요. 붙여넣은 HTML 속 스크립트는 막혀요.
+    connect-src: 글꼴 서버 두 곳에만 접속할 수 있어요. 붙여넣은 글과 사진은 어디로도 보내지 않아요.
+    style-src의 'unsafe-inline': 붙여넣은 HTML의 꾸밈(style)을 보여주려면 필요해요.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src data: https://fonts.gstatic.com https://cdn.jsdelivr.net; connect-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+
+  <!--
+    여기에 글꼴을 추가하면 js/store.js의 FONTS에도 같은 이름을 넣어주세요.
+    crossorigin은 js/html.js가 글꼴 목록을 읽을 수 있게,
+    integrity는 파일 내용이 바뀌면 쓰지 않게 해줘요. (버전을 바꾸면 이 값도 바꿔야 해요)
+  -->
+  <link rel="stylesheet" crossorigin="anonymous" integrity="sha384-3+XHWXE6EqTGriqGGRitZOf8pyyOI9ZyXDINLMob/7G7yb9BJR8L6hxYJuavKdhf" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <strong class="logo">castquote</strong>
+    <span id="save-status" class="save-status" role="status"></span>
+  </header>
+
+  <!--
+    data-key="이름"이 붙은 입력칸은 js/app.js가 한꺼번에 state의 같은 이름과 연결해요.
+    예) data-key="title" ↔ state.title
+  -->
+  <!-- 휴대폰에서만 보이는 탭. 누르면 main의 data-tab이 바뀌고, 무엇을 보여줄지는 style.css가 정해요 -->
+  <nav class="tabs" aria-label="작업 고르기">
+    <button type="button" data-tab="write">글</button>
+    <button type="button" data-tab="style">꾸미기</button>
+    <button type="button" data-tab="save">저장</button>
+  </nav>
+
+  <main class="view editor" data-tab="write">
+    <!-- ===== 왼쪽: 글 ===== -->
+    <section class="panel form">
+      <h1>발췌 작성</h1>
+
+      <div class="field">
+        <label class="field-name" for="text">발췌할 글</label>
+        <textarea id="text" data-key="text" maxlength="30000" placeholder="글이나 HTML을 붙여넣으세요"></textarea>
+        <small id="count" class="count"></small>
+      </div>
+
+      <!-- 붙여넣은 글이 HTML일 때만 보여요 -->
+      <div id="html-box" class="field notice" hidden>
+        <strong>HTML로 보고 있어요</strong>
+        <small id="html-note"></small>
+        <button id="to-text" class="btn" type="button">글자만 뽑기</button>
+      </div>
+
+      <div id="tools-box" class="field">
+        <span class="field-name">문장 강조</span>
+        <div class="tools">
+          <button id="tool-italic" class="btn" type="button"><i>기울임</i></button>
+          <button id="tool-bold" class="btn" type="button"><b>굵게</b></button>
+          <button id="tool-mark" class="btn" type="button"><span class="tool-mark">형광펜</span></button>
+          <button id="tool-under" class="btn" type="button"><span class="tool-under">밑줄</span></button>
+        </div>
+        <small>글에서 문장을 선택하고 누르세요. 한 번 더 누르면 지워져요. *기울임*, **굵게**, ==형광펜==, __밑줄__처럼 직접 써도 돼요.</small>
+      </div>
+
+      <div id="break-box" class="field">
+        <button id="tool-break" class="btn-dashed" type="button">커서 위치에서 다음 장으로 넘기기</button>
+        <small>긴 글은 알아서 나뉘어요. 원하는 곳에서 끊고 싶을 때만 쓰세요.</small>
+      </div>
+
+      <hr>
+      <h2>출처</h2>
+      <label class="field"><span class="field-name">제목</span>
+        <input data-key="title" type="text" maxlength="60"></label>
+      <label class="field"><span class="field-name">작가</span>
+        <input data-key="author" type="text" maxlength="40"></label>
+
+      <button id="clear" class="btn-link" type="button">글과 출처 비우기</button>
+    </section>
+
+    <!-- ===== 가운데: 미리보기. js/app.js의 renderPages()가 채워요 ===== -->
+    <section class="preview" aria-label="이미지 미리보기"><div id="pages" class="pages"></div></section>
+
+    <!-- ===== 오른쪽: 저장과 꾸미기 ===== -->
+    <aside class="panel save">
+      <div class="save-box">
+        <h2>저장하기</h2>
+        <button id="save-all" class="btn primary" type="button">이미지로 저장</button>
+        <!-- 공유 기능이 있는 기기에서만 보여요. 휴대폰 사진첩에 넣을 때 편해요 -->
+        <button id="share" class="btn" type="button" hidden>공유하기</button>
+      </div>
+
+      <hr class="save-line">
+      <div class="style-box">
+      <h2>내 스타일</h2>
+      <div class="save-box">
+        <!-- 저장해둔 스타일 목록. js/styles.js가 채워요 -->
+        <ul id="style-list" class="style-list"></ul>
+        <small id="style-empty">마음에 드는 모습을 저장해두면 다음에 한 번에 불러올 수 있어요.</small>
+        <button id="style-undo" class="btn-dashed" type="button" hidden>스타일 적용 전으로 되돌리기</button>
+        <div class="style-new">
+          <input id="style-name" type="text" maxlength="30" placeholder="스타일 이름" aria-label="스타일 이름">
+          <button id="style-save" class="btn" type="button">지금 모습 저장</button>
+        </div>
+        <small>글꼴, 색, 배경, 글 상자, 종이 설정이 저장돼요. 글과 출처는 안 들어가요.</small>
+      </div>
+
+      <hr>
+      <!-- 셋 중 하나를 고르면 아래 내용이 바뀌어요 -->
+      <fieldset class="field plain-set">
+        <legend>배경</legend>
+        <div class="segments">
+          <label><input type="radio" name="back" value="color"><span>단색</span></label>
+          <label><input type="radio" name="back" value="photo"><span>사진</span></label>
+          <label><input type="radio" name="back" value="html"><span>HTML</span></label>
+        </div>
+      </fieldset>
+
+      <div id="back-photo" class="save-box">
+        <label class="btn file-btn"><span id="photo-text">사진 고르기</span>
+          <input id="photo-input" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <div id="photo-box" class="save-box">
+          <label class="field"><span class="range-name">배경색 덮기 <output></output></span>
+            <input data-key="film" type="range" min="0" max="95" step="5"></label>
+          <label class="field"><span class="range-name">사진 위치 <output></output></span>
+            <input data-key="shift" type="range" min="0" max="100" step="1"></label>
+          <button id="photo-remove" class="btn-link" type="button">사진 빼기</button>
+        </div>
+      </div>
+
+      <div id="back-html" class="save-box">
+        <label class="field"><span class="field-name">배경 HTML</span>
+          <textarea id="back-code" data-key="backHtml" rows="5" maxlength="2000000" spellcheck="false" autocapitalize="off" placeholder="배경으로 쓸 HTML을 붙여넣으세요"></textarea></label>
+        <label class="btn file-btn">HTML 파일 불러오기
+          <input id="back-file" type="file" accept=".html,.htm,text/html"></label>
+        <small>글 뒤에 깔려요. 인터넷 주소로 연결된 그림은 나오지 않아요.</small>
+        <label class="field"><span class="range-name">배경색 덮기 <output></output></span>
+          <input data-key="veil" type="range" min="0" max="95" step="5"></label>
+      </div>
+
+      <div class="field">
+        <span class="field-name">색 조합</span>
+        <div id="swatches" class="swatches"></div>
+      </div>
+      <div class="colors">
+        <label class="field"><span class="field-name">배경</span><input data-key="bg" type="color"></label>
+        <label class="field"><span class="field-name">글자</span><input data-key="ink" type="color"></label>
+        <label class="field"><span class="field-name">형광펜</span><input data-key="mark" type="color"></label>
+        <label class="field"><span class="field-name">밑줄</span><input data-key="under" type="color"></label>
+      </div>
+      <small id="contrast" class="warn" role="status" hidden></small>
+
+      <hr>
+      <h2>글 상자</h2>
+      <label class="check"><input id="box" data-key="box" type="checkbox">글 뒤에 상자 깔기</label>
+      <!-- 상자를 켰을 때만 보여요 -->
+      <div id="box-options" class="save-box">
+        <label class="field"><span class="field-name">상자 색</span><input data-key="boxColor" type="color"></label>
+        <label class="field"><span class="range-name">진하기 <output></output></span>
+          <input data-key="boxAlpha" type="range" min="5" max="100" step="5"></label>
+        <label class="field"><span class="range-name">모서리 둥글기 <output></output></span>
+          <input data-key="boxRound" type="range" min="0" max="80" step="4"></label>
+        <label class="field"><span class="range-name">상자 안쪽 여백 <output></output></span>
+          <input data-key="boxPad" type="range" min="20" max="120" step="5"></label>
+      </div>
+
+      <hr>
+      <h2>글자</h2>
+      <label class="field"><span class="field-name">글꼴</span>
+        <select data-key="font"></select></label>
+      <label class="field"><span class="range-name">크기 <output></output></span>
+        <input data-key="size" type="range" min="28" max="80" step="1"></label>
+      <label class="field"><span class="range-name">줄간격 <output></output></span>
+        <input data-key="line" type="range" min="1.3" max="2.5" step="0.1"></label>
+      <label class="field"><span class="field-name">정렬</span>
+        <select data-key="align"><option value="left">왼쪽</option><option value="center">가운데</option><option value="right">오른쪽</option></select></label>
+      <label class="check"><input data-key="keep" type="checkbox">단어 중간에서 줄 바꾸지 않기</label>
+
+      <hr>
+      <h2>종이</h2>
+      <label id="ratio-box" class="field"><span class="field-name">비율</span>
+        <select data-key="ratio">
+          <option value="auto">글 길이에 맞춤</option>
+          <option value="4:5">4:5 세로</option>
+          <option value="1:1">1:1 정사각형</option>
+          <option value="9:16">9:16 휴대폰 화면</option>
+          <option value="16:9">16:9 가로</option>
+        </select></label>
+      <label class="field"><span class="range-name">여백 <output></output></span>
+        <input data-key="margin" type="range" min="0" max="200" step="5"></label>
+      <label class="check"><input data-key="number" type="checkbox">여러 장이면 쪽 번호 넣기</label>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 묻는 창. js/app.js의 ask()가 사용해요 -->
+  <dialog id="ask" aria-labelledby="ask-title">
+    <p id="ask-title"></p>
+    <div class="ask-buttons">
+      <button id="ask-no" class="btn" type="button">취소</button>
+      <button id="ask-yes" class="btn dark" type="button">확인</button>
+    </div>
+  </dialog>
+
+  <!-- 잠깐 떴다 사라지는 알림 -->
+  <div id="toast" class="toast" role="alert" popover="manual"></div>
+
+  <!-- 순서가 중요해요! 아래 파일이 위 파일의 함수를 가져다 써요. -->
+  <script src="js/safe.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/marks.js"></script>
+  <script src="js/html.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/files.js"></script>
+  <script src="js/styles.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
